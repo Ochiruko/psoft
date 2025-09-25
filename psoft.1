@@ -1,0 +1,98 @@
+
+.\" Man page for psoft
+.TH PSOFT 1 "September 2025" "psoft 0.1.0" "User Commands"
+
+.SH NAME
+psoft \- The project symlinker
+
+.SH SYNOPSIS
+.B psoft
+[\fB-q\fR | \fB--quiet\fR] [\fB-h\fR | \fB--help\fR]
+.I command
+[command-options]
+
+.SH DESCRIPTION
+.B psoft
+
+is a command-line utility for sharing source-code between POSIX systems with incompatible build artifacts. It maintains a destination directory tree of symbolic links that point to files in a separate origin directory tree. This allows a user to keep their source
+data entirely separate from their build files, with minimal additional effort.
+
+.PP
+The state is managed by a hidden file named
+.BR .psoft
+in the root of the destination directory. This file contains the absolute path to the origin directory. All commands except
+.B clone
+rely on finding this file by searching up the directory tree from the current path.
+
+.SH WARNING
+Creating nested
+.B psoft
+instances (a destination directory inside another destination directory) can lead to ambiguous behavior and is strongly discouraged. The program will exit with an error if it detects multiple
+.B .psoft
+files in a directory hierarchy.
+
+.SH OPTIONS
+.TP
+\fB-q, --quiet\fR
+Suppress all informational output. Errors will still be printed to stderr.
+.TP
+\fB-h, --help\fR
+Show the main help message and exit.
+
+.SH COMMANDS
+.TP
+.B clone \fI<origin-dir>\fR \fI<dest-dir>\fR
+Initializes a new symlink project. It replicates the directory structure from
+.I origin-dir
+inside
+.I dest-dir
+, creates symlinks for all files, and adds a
+.B .psoft
+file in
+.I dest-dir
+. The command will fail if
+.I dest-dir
+already exists and is not empty or if it already contains a
+.B .psoft
+file.
+
+.TP
+.B touch \fI<path/to/dest/file>\fR
+Creates a new, empty file in the corresponding location within the origin directory and creates a symlink to it at the specified destination path. The command will fail if a file or link already exists at the destination.
+
+# Find and replace the .B store block with this:
+
+.TP
+.B store [\fB-r\fR | \fB--recursive\fR] \fI<path/to/dest/file_or_dir>\fR
+Moves a regular file or directory from the destination to the origin and replaces it with a symlink.
+If the path is a file, it is moved to the origin and replaced with a single symlink.
+If the
+.B -r
+flag is used and the path is a directory, it will walk the directory, move every file within it to a corresponding location in the origin, and replace each file with a symlink. This is useful for bringing an existing directory of files under
+.B psoft
+management.
+
+.TP
+.B rm \fI<path/to/dest/file>\fR
+Removes a symlink from the destination directory
+.B and
+deletes the corresponding file it points to in the origin directory. This command only operates on symlinks.
+
+.TP
+.B rmdir \fI<path/to/dest/dir>\fR
+Removes an empty directory from the destination tree
+.B and
+removes the corresponding empty directory from the origin tree. This command will fail if either directory is not empty.
+
+.SH THE .PSOFT FILE
+The
+.B .psoft
+file is a simple text file containing a single line: the absolute path to the origin directory. It acts as the root marker for a managed destination tree. Its presence is required for all commands except
+.BR clone .
+
+.TP
+.B mkdir \fI<path/to/dest/dir>\fR
+Creates a new directory at the specified destination path, as well as the corresponding empty directory in the origin tree. This command will fail if the path already exists in either location.
+
+.SH AUTHOR
+Written by Dylan Sommer with Gemini.
